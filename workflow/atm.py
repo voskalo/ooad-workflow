@@ -36,16 +36,24 @@ class Tray:
         Take what you can from this tray and pass the rest to ``self.next``.
         Raise CannotDispenseError if the chain cannot make the amount.
 
-        Greedy: take as many of our own notes as possible, pass the rest down the chain.
+        Greedy first (as many of our own notes as possible); if the rest of the chain cannot make
+        what is left, back off one note at a time and ask the chain again.
         """
-        take = min(self.count, amount // self.denomination)
-        rest = amount - take * self.denomination
-        mine = {self.denomination: take} if take else {}
-        if rest == 0:
-            return mine
-        if self.next is None:
-            raise CannotDispenseError(f"cannot make {rest} from the notes left")
-        return mine | self.next.plan(rest)
+        if amount == 0:
+            return {}
+        most = min(self.count, amount // self.denomination)
+        for take in range(most, -1, -1):
+            rest = amount - take * self.denomination
+            mine = {self.denomination: take} if take else {}
+            if rest == 0:
+                return mine
+            if self.next is None:
+                continue
+            try:
+                return mine | self.next.plan(rest)
+            except CannotDispenseError:
+                continue
+        raise CannotDispenseError(f"cannot make {amount} from {self.denomination} and smaller notes")
 
 
 class ATM:
