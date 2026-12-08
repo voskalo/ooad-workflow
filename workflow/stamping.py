@@ -67,7 +67,7 @@ class Signature(Task):
         return self.func(*self.args, **self.kwargs)
 
     def __iter__(self) -> Iterator[Signature]:
-        raise NotImplementedError
+        yield self
 
     def __repr__(self) -> str:
         return f"{self.name}{self.args}"
@@ -97,7 +97,8 @@ class Group(Task):
         return [task.apply() for task in self.tasks]
 
     def __iter__(self) -> Iterator[Signature]:
-        raise NotImplementedError
+        for task in self.tasks:
+            yield from task
 
     def __len__(self) -> int:
         return len(self.tasks)
